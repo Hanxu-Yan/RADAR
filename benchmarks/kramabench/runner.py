@@ -1,4 +1,4 @@
-"""Run KramaBench and display per-domain progress and official scores."""
+"""Run KramaBench and display per-domain scores and their task-weighted average."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +28,7 @@ TASK_PREFIX = "RADAR_TASK_COMPLETED "
 
 def run_domain(
     root: Path, system: str, domain: str, workers: int, verbose: bool, output: Console,
-) -> tuple[int, str, str]:
+) -> tuple[int, int, int, float | None]:
     command = [
         sys.executable, "-u", "evaluate.py", "--sut", system, "--workload", domain,
         "--num_workers", str(workers), "--no_pipeline_eval",
@@ -43,7 +43,7 @@ def run_domain(
     if workload.is_file() and system in {"RADAR", "RADAROracle"}:
         expected = {str(task["id"]) for task in json.loads(workload.read_text(encoding="utf-8"))}
     completed = set()
-    score = "—"
+    score = None
     tail = deque(maxlen=10)
     with ExitStack() as display:
         unit = "task" if len(expected) == 1 else "tasks"
@@ -67,7 +67,7 @@ def run_domain(
                 # KramaBench computes the score with metric-specific support weights.
                 match = re.fullmatch(r"Total score is:\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)", message)
                 if match:
-                    score = f"{float(match[1]):.2f}%"
+                    score = float(match[1])
                 if verbose:
                     output.print(line, end="", soft_wrap=True)
                 elif message:
@@ -77,8 +77,7 @@ def run_domain(
         output.print(f"{domain} failed (exit {code})", style="bold red")
         if tail:
             output.print("\n".join(tail))
-    count = f"{len(completed)}/{len(expected)}" if expected else "—"
-    return code, count, score if not code else "—"
+    return code, len(completed), len(expected), score if not code else None
 
 
 def main() -> int:
@@ -116,18 +115,40 @@ def main() -> int:
     table.add_column("Elapsed", justify="right")
     table.add_column("Status")
     failed = False
+    total_completed = total_tasks = total_seconds = 0
+    weighted_score = 0.0
+    complete = True
     for index, domain in enumerate(args.domains, 1):
         output.print(f"[{index}/{len(args.domains)}] {domain}", style="bold")
         started = monotonic()
         try:
-            code, count, score = run_domain(root, system, domain, int(workers), args.verbose, output)
+            code, completed, tasks, score = run_domain(root, system, domain, int(workers), args.verbose, output)
         except (OSError, KeyError, TypeError, ValueError) as error:
             output.print(f"{domain} failed. {error}", style="red")
-            code, count, score = 1, "—", "—"
-        elapsed = str(timedelta(seconds=round(monotonic() - started)))
+            code, completed, tasks, score = 1, 0, 0, None
+        seconds = round(monotonic() - started)
         failed |= code != 0
+        total_completed += completed
+        total_tasks += tasks
+        total_seconds += seconds
+        if score is None or not tasks or completed != tasks:
+            complete = False
+        else:
+            # Weight the original percentages before rounding them for display.
+            weighted_score += score * tasks
+        count = f"{completed}/{tasks}" if tasks else "—"
+        percentage = f"{score:.2f}%" if score is not None else "—"
         status = Text("Failed", "red") if code else Text("Done", "green")
-        table.add_row(domain, count, score, elapsed, status)
+        table.add_row(domain, count, percentage, str(timedelta(seconds=seconds)), status)
+    if len(args.domains) > 1 and total_tasks:
+        table.add_section()
+        overall = f"{weighted_score / total_tasks:.2f}%" if complete else "—"
+        if not failed and not complete:
+            status = Text("Incomplete", "yellow")
+        else:
+            status = Text("Failed", "red") if failed else Text("Done", "green")
+        table.add_row("Overall", f"{total_completed}/{total_tasks}", overall,
+                      str(timedelta(seconds=total_seconds)), status, style="bold")
     output.print(table)
     for name, path in (
         ("Scores", root / "results" / "aggregated_results.csv"),
