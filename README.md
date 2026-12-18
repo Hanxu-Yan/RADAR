@@ -11,6 +11,8 @@ operations against this evidence and observations recorded by typed operators.
 When RADAR detects a conflict, it can reject the operation or provide
 diagnostic feedback so the agent can revise its analysis.
 
+![RADAR builds a Source Map, explores relevant sources for each query, and validates operators during execution.](assets/radar-overview.png)
+
 ## Installation
 
 Requires Python 3.10 or later.
