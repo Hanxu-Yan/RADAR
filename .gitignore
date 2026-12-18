@@ -1,0 +1,40 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.so
+
+# Local tests
+tests/
+test_*.py
+*_test.py
+conftest.py
+
+# Test / tool caches
+.pytest_cache/
+.ruff_cache/
+.cache/
+.ipynb_checkpoints/
+build/
+dist/
+*.egg-info/
+radar_outputs/
+
+# OS junk
+.DS_Store
+
+# Eval harness (cloned into the repo root per README, not part of this repo)
+/Kramabench/
+/KramaBench/
+
+# Machine-local workspace entrypoints
+/activate_radar.sh
+/run_radar.sh
+/LOCAL_BENCHMARKS.txt
+
+
+# Machine-local benchmark credentials and settings
+.env
+.env.*
+*.local.env
+!.env.example
+/benchmarks/kramabench/run.local.env
