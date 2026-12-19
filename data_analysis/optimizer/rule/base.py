@@ -7,10 +7,6 @@ Each pass = matcher + apply:
 `Phase` is the loop-time hook:
 - PRE_EMIT  (before LLM call): inspect state, produce prompt hints
 - POST_EMIT (after agent emits op, before execute): validate or optimize
-
-Built-in rules are registered in validity, optimization, and advisory groups.
-These groups control registration and ablation only; they do not participate
-in scheduling individual rules.
 """
 from __future__ import annotations
 

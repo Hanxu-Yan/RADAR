@@ -421,15 +421,7 @@ def run_search_sources_with_kind(
     top_k: int = 8,
     rejected: set[str] | None = None,
 ) -> tuple[str, str]:
-    """Return rendered text together with the selected physical implementation.
-
-    Lets trace.physical_kind distinguish whether the path was
-    path_glob_fastpath or bm25_rrf.
-
-    physical_kind in { "path_glob_fastpath", "bm25_rrf" } — does not
-    cover dispatcher-level alt impls (those are selected upstream and
-    don't reach here).
-    """
+    """Return the search results and retrieval method for the execution trace."""
     from ._physical_kind import PHYSICAL_BM25_RRF, PHYSICAL_PATH_GLOB_FASTPATH
 
     sources = source_index.get("sources", [])

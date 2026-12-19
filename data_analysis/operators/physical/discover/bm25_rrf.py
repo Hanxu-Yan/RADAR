@@ -1,30 +1,17 @@
-"""Select a retrieval strategy and record how Discover found its candidates."""
+"""Retrieve Discover candidates by path matching or BM25 with reciprocal rank fusion."""
 from __future__ import annotations
 
-import os
 import re
 
 from ...logical import Discover
 from ....executor.state import ExecState, IntermResult
-from ._physical_kind import (
-    PHYSICAL_BM25_RRF,
-    PHYSICAL_CONTENT_PEEK_RERANK,
-    PHYSICAL_PATH_GLOB_FASTPATH,
-    PHYSICAL_STRUCTURED_FILENAME_FILTER,
-)
+from ._physical_kind import PHYSICAL_PATH_GLOB_FASTPATH
 from .source_tools import run_search_sources_with_kind
 
 _PATH_RE = re.compile(r"^\s*Path:\s*(\S.*\S)\s*$", re.MULTILINE)
 _PATH_LISTING_HEADER_RE = re.compile(
     r"^Found \d+ matching paths \(of (\d+) total( — TRUNCATED, refine pattern)?\)"
 )
-
-
-def _parse_discover_paths(text: str) -> list[str]:
-    return _PATH_RE.findall(text or "")
-
-
-_FORCE_ENV = "RADAR_DISCOVER_FORCE"
 
 
 def _wrap_result(
@@ -48,7 +35,7 @@ def _wrap_result(
 
 
 def _wrap_text_result(text: str, physical: str) -> IntermResult:
-    files = _parse_discover_paths(text)
+    files = _PATH_RE.findall(text or "")
     if physical != PHYSICAL_PATH_GLOB_FASTPATH:
         return _wrap_result(files, physical)
     match = _PATH_LISTING_HEADER_RE.match(text or "")
@@ -92,75 +79,22 @@ def _reuse_prior_path_enumeration(op: Discover, state: ExecState) -> IntermResul
     return None
 
 
-def _execute_structured(op: Discover, source_index: dict, rejected: set[str]) -> IntermResult:
-    """Run query-derived structured filtering; empty results fall back to BM25."""
-    from .strategies.structured_filename_filter import run_with_query as run_structured
-
-    text, physical = run_structured(
-        op.query or "", source_index["sources"], op.top_k, rejected,
-    )
-    if not text:
-        return _execute_bm25_or_fastpath(op, source_index, rejected)
-    files = _parse_discover_paths(text)
-    return _wrap_result(files, physical)
-
-
-def _execute_content_peek_rerank(
-    op: Discover, state: ExecState, source_index: dict, rejected: set[str]
-) -> IntermResult:
-    """BM25 top-N pool + 1 LLM rerank. LLM/parse failure internally falls back to BM25."""
-    from .strategies.content_peek_rerank import run as run_peek
-    query = op.query or state.question
-    text, physical = run_peek(
-        query, source_index, op.top_k, rejected,
-        dataset_dir=state.dataset_dir,
-    )
-    files = _parse_discover_paths(text)
-    return _wrap_result(files, physical)
-
-
-def _execute_bm25_or_fastpath(
-    op: Discover, source_index: dict, rejected: set[str]
-) -> IntermResult:
-    """Default NL query path: implicit glob -> path_glob_fastpath, otherwise BM25+RRF.
-
-    physical_kind is decided by run_search_sources_with_kind (implicit vs BM25);
-    these two paths are recorded separately in trace.
-    """
-    text, physical = run_search_sources_with_kind(
-        op.query, source_index, top_k=op.top_k, rejected=rejected,
-    )
-    return _wrap_text_result(text, physical)
-
-
 def execute_discover(op: Discover, state: ExecState) -> IntermResult:
-    """Use BM25 and path matching unless RADAR_DISCOVER_FORCE selects a strategy."""
+    """Reuse a previous path listing or search the source index."""
     source_index = getattr(state, "_source_index", None)
     if source_index is None:
         raise RuntimeError(
             "Discover requires a source index. Call process_dataset() before querying."
         )
 
-    rejected = set(op.excluded or ())
+    reused = _reuse_prior_path_enumeration(op, state)
+    if reused is not None:
+        return reused
 
-    force = (os.environ.get(_FORCE_ENV, "") or "").strip().lower()
-
-    # Repeating the exact same path enumeration cannot reveal hidden paths.
-    # Reuse only prior path-fastpath results; semantic retrieval is unchanged.
-    if force not in {PHYSICAL_STRUCTURED_FILENAME_FILTER, PHYSICAL_CONTENT_PEEK_RERANK}:
-        reused = _reuse_prior_path_enumeration(op, state)
-        if reused is not None:
-            return reused
-
-    if force == PHYSICAL_STRUCTURED_FILENAME_FILTER:
-        result = _execute_structured(op, source_index, rejected)
-    elif force == PHYSICAL_CONTENT_PEEK_RERANK:
-        result = _execute_content_peek_rerank(op, state, source_index, rejected)
-    elif force == PHYSICAL_BM25_RRF or not force:
-        result = _execute_bm25_or_fastpath(op, source_index, rejected)
-    else:
-        result = _execute_bm25_or_fastpath(op, source_index, rejected)
-
+    text, physical = run_search_sources_with_kind(
+        op.query, source_index, top_k=op.top_k, rejected=set(op.excluded or ()),
+    )
+    result = _wrap_text_result(text, physical)
     state.discovered_files = list(dict.fromkeys([
         *state.discovered_files,
         *result.discover_files,

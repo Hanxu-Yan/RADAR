@@ -1,4 +1,4 @@
-"""Optional ground-truth source ablation implemented entirely in the adapter."""
+"""Run RADAR on the sources specified by KramaBench for Oracle Input."""
 from __future__ import annotations
 
 from copy import copy

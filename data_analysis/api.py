@@ -9,7 +9,7 @@ import shutil
 import tempfile
 from time import monotonic
 import traceback
-from typing import Any, Sequence
+from typing import Any
 from uuid import uuid4
 
 from ._streams import diagnostic_stderr
@@ -22,7 +22,7 @@ from .exploration.runtime import explore
 from .exploration.source_card import build_source_cards, source_card_cache_path
 from .llm_trace import llm_trace_session, llm_trace_stage
 from .operators.physical.discover import build_source_index
-from .optimizer.rule import RULE_LAYERS, default_engine
+from .optimizer.rule import default_engine
 from .planning.agent import AgentConfig, run_agent
 from .reporting import atomic_json_dump, build_trace
 from .runtime_settings import ModelSettings, model_settings
@@ -68,7 +68,6 @@ class RADAR:
         max_latency_sec: float | None = None,
         max_total_tokens: int = 0,
         output_dir: str | os.PathLike | None = None,
-        disabled_rule_layers: Sequence[str] | None = None,
         verbose: bool = False,
     ) -> None:
         self._model_settings = ModelSettings(api_key, base_url, model)
@@ -82,14 +81,6 @@ class RADAR:
         self.max_total_tokens = int(max_total_tokens)
         if self.max_steps < 1 or self.max_latency_sec <= 0 or self.max_total_tokens < 0:
             raise ValueError("Steps and latency must be positive; token limit must be nonnegative")
-        layers = (
-            disabled_rule_layers if disabled_rule_layers is not None
-            else os.environ.get("RULE_ABLATE", "").split(",")
-        )
-        self._disabled_layers = tuple(layer.strip() for layer in layers if layer.strip())
-        unknown = set(self._disabled_layers) - set(RULE_LAYERS)
-        if unknown:
-            raise ValueError(f"Unknown rule layers: {sorted(unknown)}")
         self.output_dir = Path(output_dir).expanduser().resolve() if output_dir is not None else None
         self.verbose = verbose
         self.dataset_directory: str | None = None
@@ -229,7 +220,7 @@ class RADAR:
             with llm_trace_stage("main_loop"), phase(
                 "Execution", self.verbose, steps=lambda: len(state.trajectory),
             ):
-                run_agent(state, cfg=cfg, engine=default_engine(self._disabled_layers))
+                run_agent(state, cfg=cfg, engine=default_engine())
         except Exception as error:
             fatal = f"{stage}: {type(error).__name__}: {error}"
             state.finished_reason = f"{stage}_failed"
