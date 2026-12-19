@@ -183,7 +183,6 @@ def run_rescue_loop(
     *,
     system_prompt: str,
     user_prompt: str,
-    tool_name: str,
     tool_schema: dict,
     tool_handler: Callable[[dict], tuple[str, bool]],
     payload_key: str,                    # "sql" for Query, "code" for Python

@@ -191,7 +191,6 @@ class IntermResult:
     bash_exit_code: int | None = None
     bash_output: str = ""
     bash_output_total_chars: int = 0
-    bash_output_path: str = ""
     # dict form: {col_name: {distinct_n, null_pct, top_values, min, max, pattern, dtype}}.
     probe_meta: dict = field(default_factory=dict)
     discover_files: list[str] = field(default_factory=list)
@@ -510,7 +509,6 @@ def _op_args_tail(s: "TrajectoryStep") -> str:
 class Need:
     """Sub-need extracted from the question; Discover/Inspect use it to assess coverage."""
     text: str
-    required_fields: list[str] = field(default_factory=list)
 
 
 
@@ -528,7 +526,6 @@ class ExecState:
     """State shared by the agent and operators throughout one query."""
     question: str
     dataset_dir: str = "."
-    data_lake_id: str = "default"
     source_dir: str | None = field(default=None, kw_only=True, repr=False)
 
     conn: Any = None                                          # DuckDB connection

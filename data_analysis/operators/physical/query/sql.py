@@ -945,9 +945,7 @@ _DYM_FUNC_RE = re.compile(
 )
 
 
-def _retry_with_did_you_mean(
-    sql: str, err_msg: str, state: ExecState,
-) -> tuple[str, str] | None:
+def _retry_with_did_you_mean(sql: str, err_msg: str) -> tuple[str, str] | None:
     """Extract `Did you mean "Y"?` from a DuckDB error and substitute
     X → Y once in the SQL. Returns (new_sql, new_out_name). Skips if Y
     is in the blacklist or identical to X.
@@ -956,7 +954,6 @@ def _retry_with_did_you_mean(
     the original error path.
     """
     new_sql = sql
-    new_out: str | None = None
     matched = False
     m = _DYM_TABLE_RE.search(err_msg)
     if m:
@@ -1051,7 +1048,7 @@ def _wrap_and_run(
                         last_sql=retried[:400],
                         suggestion=sug, upstream_schema=upstream,
                     )
-        retried = _retry_with_did_you_mean(wrapped, str(e), state)
+        retried = _retry_with_did_you_mean(wrapped, str(e))
         if retried is not None:
             new_sql, new_out = retried
             try:

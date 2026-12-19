@@ -506,7 +506,6 @@ def _full_delimited_scan(
 
 
 def _profile_delimited_section(
-    path: Path,
     budget: ProfileBudget,
     *,
     delimiter: str,
@@ -752,7 +751,6 @@ def _profile_delimited(
     section_diagnostics: list[dict[str, str]] = []
     for start, end, rows, title, section_complete, section_header in table_sections:
         section_unit, unit_diagnostics = _profile_delimited_section(
-            path,
             budget,
             delimiter=delimiter,
             text_encoding=text_encoding,

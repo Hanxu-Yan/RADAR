@@ -20,10 +20,6 @@ Command-line example:
 from __future__ import annotations
 
 from .offline.source_cards.builder import build_source_card, build_source_cards, main
-from .offline.source_cards.core import (
-    _column_names_look_suspicious,
-    _select_header_row,
-)
 from .catalog.source_card_contract import ProfileBudget, source_card_cache_path
 
 

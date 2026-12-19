@@ -736,7 +736,6 @@ def _read_cdf_as_dataframe(abs_path: str) -> "pd.DataFrame | None":
         anchor_len = length_counts.most_common(1)[0][0]
 
     def component_labels(
-        variable: str,
         attributes: dict[str, object],
         width: int,
     ) -> list[str]:
@@ -801,7 +800,7 @@ def _read_cdf_as_dataframe(abs_path: str) -> "pd.DataFrame | None":
             else:
                 columns[variable] = array
         elif array.ndim == 2 and array.shape[1] <= 4:
-            labels = component_labels(variable, attributes, int(array.shape[1]))
+            labels = component_labels(attributes, int(array.shape[1]))
             for index, label in enumerate(labels):
                 columns[f"{variable}_{label}"] = array[:, index]
 

@@ -303,7 +303,6 @@ def rescue_query_sql(
     result = run_rescue_loop(
         system_prompt=_SYSTEM_PROMPT,
         user_prompt=user,
-        tool_name="run_sql",
         tool_schema=_SQL_TOOL_SCHEMA,
         tool_handler=_sql_handler,
         payload_key="sql",

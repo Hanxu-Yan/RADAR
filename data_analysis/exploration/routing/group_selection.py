@@ -18,10 +18,8 @@ from .group_retrieval import (
 )
 
 
-DEFAULT_MODEL = "deepseek-v4-flash"
 DEFAULT_K_POOL = 20
 DEFAULT_INITIAL_SELECTION_LIMIT = 4
-DEFAULT_B_CAPS = (2, 4, 6, 8)
 
 _SELECTOR_SYSTEM = """You select source groups needed to answer a data-analysis query.
 

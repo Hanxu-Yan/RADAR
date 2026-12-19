@@ -221,7 +221,6 @@ def llm_rescue_load(
     result = run_rescue_loop(
         system_prompt=_SYSTEM_PROMPT,
         user_prompt=_build_user_prompt(abs_path, file_size, error_log),
-        tool_name="run_python",
         tool_schema=tool_schema,
         tool_handler=handler,
         payload_key="code",
