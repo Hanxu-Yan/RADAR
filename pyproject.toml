@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "radar-data-analysis"
 version = "0.1.0"
-description = "An auditable runtime for agentic data analysis"
+description = "Fail Loudly: An Auditable Runtime for Agentic Data Analysis"
 readme = "README.md"
 requires-python = ">=3.10"
 dynamic = ["dependencies"]

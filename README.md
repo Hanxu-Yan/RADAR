@@ -80,6 +80,22 @@ it in logs.
 
 We use [KramaBench](benchmarks/kramabench/README.md) to illustrate how to evaluate RADAR.
 
+## Citation
+
+If you use this codebase, or otherwise found our work valuable, please cite:
+
+```bibtex
+@misc{yan2026failloudlyauditableruntime,
+  title={Fail Loudly: An Auditable Runtime for Agentic Data Analysis},
+  author={Hanxu Yan and Langxuan Deng and Zhengle Wang and Yibo Wang and Chunwei Liu},
+  year={2026},
+  eprint={2609.32528},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI},
+  url={https://arxiv.org/abs/2609.32528},
+}
+```
+
 ## License
 
 This project is released under the [MIT License](https://github.com/Hanxu-Yan/RADAR/blob/main/LICENSE).
